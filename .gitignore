@@ -1,0 +1,8 @@
+/secrets.json
+/composer.phar
+/composer.phar.*
+/tools/
+/logs/
+.env
+.env.node*
+vendor/

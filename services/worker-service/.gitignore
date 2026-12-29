@@ -1,0 +1,5 @@
+/vendor
+.env
+.env.node*
+/bootstrap/cache/
+/storage/
