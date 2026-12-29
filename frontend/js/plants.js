@@ -93,10 +93,24 @@
     }
   }
 
+  function setFreqSelect(sel, value) {
+    sel.querySelectorAll('option[data-custom="1"]').forEach(o => o.remove());
+    const v = String(value);
+    if (v && !Array.from(sel.options).some(o => o.value === v)) {
+      const opt = document.createElement('option');
+      opt.value = v;
+      opt.dataset.custom = '1';
+      opt.textContent = `Setiap ${v} hari`;
+      sel.appendChild(opt);
+    }
+    sel.value = v;
+  }
+
   window.openPlantModal = function (plantId) {
     const overlay = document.getElementById('crud-modal-overlay');
     const title   = document.getElementById('modal-title');
     const form    = document.getElementById('plant-form');
+    const fertSel = document.getElementById('form-fertilizing-freq');
     form.reset();
 
     if (plantId) {
@@ -110,14 +124,14 @@
       document.getElementById('form-acquired').value         = p.acquired_date || '';
       document.getElementById('form-description').value      = p.description || '';
       document.getElementById('form-watering-freq').value    = p.watering_frequency;
-      document.getElementById('form-fertilizing-freq').value = String(p.fertilizing_frequency);
+      setFreqSelect(fertSel, p.fertilizing_frequency);
       document.getElementById('form-fertilizer-type').value  = p.fertilizer_type || '';
       document.getElementById('form-image').value            = p.image_url || '';
     } else {
       title.textContent = 'Tambah Tanaman';
       document.getElementById('form-plant-id').value         = '';
       document.getElementById('form-watering-freq').value    = '7';
-      document.getElementById('form-fertilizing-freq').value = '30';
+      setFreqSelect(fertSel, '30');
     }
     overlay.classList.add('active');
   };

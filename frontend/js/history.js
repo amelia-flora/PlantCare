@@ -100,18 +100,29 @@
     const modal = document.getElementById('ch-modal');
     const title = document.getElementById('ch-modal-title');
     const err   = document.getElementById('ch-error');
+    const plantSel = document.getElementById('ch-f-plant');
     if (err) err.textContent = '';
+    plantSel.querySelectorAll('option[data-deleted="1"]').forEach(o => o.remove());
 
     if (item) {
       editingId = item.id;
       title.textContent = 'Ubah Riwayat';
-      document.getElementById('ch-f-plant').value = String(item.plant_id);
+      const plantId = String(item.plant_id);
+      if (!Array.from(plantSel.options).some(o => o.value === plantId)) {
+        const opt = document.createElement('option');
+        opt.value = plantId;
+        opt.dataset.deleted = '1';
+        opt.textContent = (item.plant_name || 'Tanaman') + ' (sudah dihapus)';
+        plantSel.appendChild(opt);
+      }
+      plantSel.value = plantId;
       document.getElementById('ch-f-type').value  = item.care_type;
       document.getElementById('ch-f-date').value  = item.care_date;
       document.getElementById('ch-f-notes').value = item.notes || '';
     } else {
       editingId = null;
       title.textContent = 'Tambah Riwayat';
+      if (plantSel.options.length) plantSel.selectedIndex = 0;
       const today = new Date();
       const iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
       document.getElementById('ch-f-date').value  = iso;

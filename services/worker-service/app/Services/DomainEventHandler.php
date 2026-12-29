@@ -40,14 +40,19 @@ class DomainEventHandler
         $this->reply('care.failed', $job);
 
         $data = $job->data;
-        DB::transaction(function () use ($job, $data) {
+        $isManualHistory = empty($data['next_date']);
+        $message = $isManualHistory
+            ? "Catatan riwayat {$data['plant_name']} gagal dikonfirmasi. Silakan coba lagi."
+            : "Perawatan {$data['plant_name']} gagal diproses, jadwalnya dikembalikan. Silakan coba lagi.";
+
+        DB::transaction(function () use ($job, $data, $message) {
             if ($this->audit('care.failed', $job)) {
                 DB::table('notifications')->insertOrIgnore([
                     'user_id' => $data['user_id'],
                     'plant_id' => $data['plant_id'],
                     'mode' => $data['mode'],
-                    'title' => 'Perawatan gagal dicatat',
-                    'message' => "Perawatan {$data['plant_name']} gagal diproses, jadwalnya dikembalikan. Silakan coba lagi.",
+                    'title' => $isManualHistory ? 'Riwayat gagal dikonfirmasi' : 'Perawatan gagal dicatat',
+                    'message' => $message,
                     'trigger_type' => 'care-failed',
                     'dedup_key' => 'care-failed:'.$job->eventId,
                     'created_at' => now(),
@@ -71,7 +76,8 @@ class DomainEventHandler
             if ($this->audit('care.completed', $job) && $data['next_date']) {
                 $this->remind($data, $data['next_date'], 'scheduled');
                 // Pengingat lama untuk perawatan ini sudah tidak relevan.
-                DB::table('notifications')->where('plant_id', $data['plant_id'])->where('mode', $data['mode'])
+                DB::table('notifications')->where('user_id', $data['user_id'])
+                    ->where('plant_id', $data['plant_id'])->where('mode', $data['mode'])
                     ->whereIn('trigger_type', ['due-today', 'overdue'])->update(['is_read' => true]);
             }
 

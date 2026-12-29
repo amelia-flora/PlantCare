@@ -8,6 +8,7 @@ use App\Services\Outbox;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ScheduleController
 {
@@ -65,6 +66,11 @@ class ScheduleController
         $schedule = DB::transaction(function () use ($request, $id, $data) {
             $schedule = $this->lock($request, $id);
             if ($schedule->mode === 'watering') {
+                if ((int) $data['frequency_days'] > 90) {
+                    throw ValidationException::withMessages([
+                        'frequency_days' => 'Frekuensi penyiraman maksimal 90 hari.',
+                    ]);
+                }
                 unset($data['fertilizer_type']);
             }
             $schedule->update(array_filter($data, fn ($v, $k) => $v !== null || $k === 'notes', ARRAY_FILTER_USE_BOTH));

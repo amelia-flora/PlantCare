@@ -24,10 +24,15 @@
 
   function populateFertilizerTypes(items) {
     const sel = document.getElementById('fs-type-select');
-    if (!sel || sel.options.length > 1) return;
-    const types = [...new Set(items.map(i => i.fertilizer_type).filter(Boolean))].sort();
+    if (!sel) return;
+    const current = sel.value || 'all';
+    const isUnfiltered = state.status === 'all' && state.q === '' && state.fertilizer === 'all';
+    const incoming = items.map(i => i.fertilizer_type).filter(Boolean);
+    const existing = isUnfiltered ? [] : Array.from(sel.options).slice(1).map(o => o.value);
+    const types = [...new Set([...existing, ...incoming])].sort();
     sel.innerHTML = '<option value="all">Semua Jenis Pupuk</option>' +
       types.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+    sel.value = types.includes(current) ? current : 'all';
   }
 
   function syncActiveControls() {
@@ -80,9 +85,19 @@
   function openEditModal(id) {
     const item = allItems.find(x => x.id === id);
     if (!item) return;
+    const freqSel = document.getElementById('fs-form-frequency');
+    freqSel.querySelectorAll('option[data-custom="1"]').forEach(o => o.remove());
+    const freqVal = String(item.frequency_days);
+    if (freqVal && !Array.from(freqSel.options).some(o => o.value === freqVal)) {
+      const opt = document.createElement('option');
+      opt.value = freqVal;
+      opt.dataset.custom = '1';
+      opt.textContent = `Setiap ${freqVal} hari`;
+      freqSel.appendChild(opt);
+    }
     document.getElementById('fs-form-schedule-id').value = item.id;
     document.getElementById('fs-form-next-date').value   = item.next_date;
-    document.getElementById('fs-form-frequency').value   = String(item.frequency_days);
+    freqSel.value                                        = freqVal;
     document.getElementById('fs-form-type').value        = item.fertilizer_type || '';
     document.getElementById('fs-form-time').value        = item.time_slot || 'Pagi Hari';
     document.getElementById('fs-form-notes').value       = item.notes || '';
